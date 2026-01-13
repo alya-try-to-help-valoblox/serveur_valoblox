@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VALOBLOX // Server Browser</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+        
+        :root {
+            --primary: #ff4655;
+            --secondary: #53e0ff;
+            --accent: #ffce63;
+            --dark: #0f1923;
+            --darker: #070d13;
+            --light: #ffffff;
+        }
+        
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--darker);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        body.light-mode {
+            background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 50%, #cbd5e0 100%);
+            color: #1a202c;
+        }
+        
+        /* Epic Background */
+        .background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+        }
+        
+        .background::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(255,70,85,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(83,224,255,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(255,206,99,0.08) 0%, transparent 50%);
+            animation: bgPulse 8s ease-in-out infinite;
+        }
+        
+        @keyframes bgPulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 0.8; }
+        }
+        
+        /* Animated Grid Background */
+        .grid-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(255,70,85,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,70,85,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+            opacity: 0.5;
+        }
+        
+        body.light-mode .grid-bg {
+            background-image: 
+                linear-gradient(rgba(255,70,85,0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,70,85,0.08) 1px, transparent 1px);
+            opacity: 0.3;
+        }
+        
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+        
+        /* Floating Hexagons */
+        .hex-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        
+        .hexagon {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            opacity: 0.1;
+            animation: floatHex 15s infinite ease-in-out;
+        }
+        
+        .hexagon::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: var(--primary);
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            animation: hexRotate 8s linear infinite;
+        }
+        
+        .hexagon:nth-child(1) { left: 10%; top: 20%; animation-delay: 0s; }
+        .hexagon:nth-child(2) { left: 80%; top: 10%; animation-delay: -3s; }
+        .hexagon:nth-child(3) { left: 20%; top: 60%; animation-delay: -6s; }
+        .hexagon:nth-child(4) { left: 70%; top: 70%; animation-delay: -9s; }
+        .hexagon:nth-child(5) { left: 45%; top: 40%; animation-delay: -12s; }
+        
+        .hexagon:nth-child(even)::before {
+            background: var(--secondary);
+        }
+        
+        body.light-mode .hexagon {
+            opacity: 0.15;
+        }
+        
+        @keyframes floatHex {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-30px) scale(1.1); }
+        }
+        
+        @keyframes hexRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Scan Lines Effect */
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(255,70,85,0.03) 2px,
+                rgba(255,70,85,0.03) 4px
+            );
+            pointer-events: none;
+            animation: scanline 8s linear infinite;
+        }
+        
+        @keyframes scanline {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(50px); }
+        }
+        
+        /* Main Container */
+        .app-container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+        
+        body.light-mode .stat-card,
+        body.light-mode .filters,
+        body.light-mode .server-list,
+        body.light-mode .server-item {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(20px);
+        }
+        
+        body.light-mode .server-id,
+        body.light-mode .filter-group select,
+        body.light-mode .filter-group input {
+            color: #1a202c;
+        }
+        
+        body.light-mode .filter-group select option {
+            background: white;
+            color: #1a202c;
+        }
+        
+        body.light-mode .status-bar {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: rgba(0, 0, 0, 0.1);
+        }
+        
+        body.light-mode .debug {
+            background: rgba(255, 255, 255, 0.8);
+            border-color: rgba(0, 0, 0, 0.1);
+            color: #1a202c;
+        }
+        
+        /* Epic Header */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+            padding: 60px 0;
+        }
+        
+        .header::before,
+        .header::after,
+        .header .corner-tl,
+        .header .corner-tr,
+        .header .corner-bl,
+        .header .corner-br {
+            content: '';
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--primary);
+        }
+        
+        .header::before {
+            top: 0;
+            left: 50%;
+            transform: translateX(-700px);
+            border-right: none;
+            border-bottom: none;
+            animation: cornerPulse 2s ease-in-out infinite;
+        }
+        
+        .header::after {
+            top: 0;
+            right: 50%;
+            transform: translateX(700px);
+            border-left: none;
+            border-bottom: none;
+            animation: cornerPulse 2s ease-in-out infinite 0.5s;
+        }
+        
+        .header .corner-bl {
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-700px);
+            border-right: none;
+            border-top: none;
+            border-color: var(--secondary);
+            animation: cornerPulse 2s ease-in-out infinite 1s;
+        }
+        
+        .header .corner-br {
+            bottom: 0;
+            right: 50%;
+            transform: translateX(700px);
+            border-left: none;
+            border-top: none;
+            border-color: var(--secondary);
+            animation: cornerPulse 2s ease-in-out infinite 1.5s;
+        }
+        
+        @keyframes cornerPulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+        
+        .logo-wrapper {
+            display: inline-block;
+            position: relative;
+            margin-bottom: 20px;
+        }
+        
+        .logo-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, var(--primary) 0%, transparent 70%);
+            filter: blur(40px);
+            opacity: 0.3;
+            animation: glowPulse 3s ease-in-out infinite;
+        }
+        
+        @keyframes glowPulse {
+            0%, 100% { opacity: 0.3; transform: translate(-50%, -50%) scale(1); }
+            50% { opacity: 0.6; transform: translate(-50%, -50%) scale(1.2); }
+        }
+        
+        .main-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 5.5em;
+            font-weight: 900;
+            letter-spacing: 12px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 50%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            position: relative;
+            text-shadow: 0 0 80px rgba(255,70,85,0.5);
+            animation: titleFloat 4s ease-in-out infinite;
+            margin-bottom: 10px;
+        }
+        
+        @keyframes titleFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .subtitle {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4em;
+            letter-spacing: 8px;
+            color: var(--secondary);
+            text-transform: uppercase;
+            font-weight: 700;
+            position: relative;
+            display: inline-block;
+            padding: 0 40px;
+        }
+        
+        .subtitle::before,
+        .subtitle::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 30px;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+        }
+        
+        .subtitle::before {
+            left: 0;
+            animation: lineExpand 2s ease-in-out infinite;
+        }
+        
+        .subtitle::after {
+            right: 0;
+            animation: lineExpand 2s ease-in-out infinite reverse;
+        }
+        
+        @keyframes lineExpand {
+            0%, 100% { width: 20px; opacity: 0.5; }
+            50% { width: 35px; opacity: 1; }
+        }
+        
+        /* Theme Toggle */
+        .theme-toggle {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            z-index: 1000;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1em;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(255,70,85,0.4);
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .theme-toggle:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 15px 40px rgba(255,70,85,0.6);
+        }
+        
+        /* Stats Panel */
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, rgba(255,70,85,0.1) 0%, rgba(83,224,255,0.1) 100%);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,70,85,0.3);
+            border-radius: 15px;
+            padding: 30px 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s ease;
+            cursor: pointer;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: left 0.5s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: var(--primary);
+            box-shadow: 0 20px 40px rgba(255,70,85,0.4);
+        }
+        
+        .stat-card:hover::before {
+            left: 100%;
+        }
+        
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5em;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            line-height: 1;
+        }
+        
+        .stat-label {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.1em;
+            color: var(--secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 600;
+        }
+        
+        /* Filters Section */
+        .filters {
+            background: linear-gradient(135deg, rgba(15,25,35,0.8) 0%, rgba(10,20,30,0.8) 100%);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(255,70,85,0.3);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .filters::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--accent), var(--secondary));
+            animation: filterShine 3s linear infinite;
+        }
+        
+        @keyframes filterShine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+        
+        .filter-group label {
+            display: block;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9em;
+            color: var(--secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .filter-group select,
+        .filter-group input {
+            width: 100%;
+            padding: 15px 20px;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(255,70,85,0.3);
+            border-radius: 10px;
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(255,70,85,0.1);
+            box-shadow: 0 0 20px rgba(255,70,85,0.3);
+            transform: translateY(-2px);
+        }
+        
+        .filter-group select option {
+            background: var(--dark);
+            color: white;
+        }
+        
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+        
+        .btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95em;
+            font-weight: 700;
+            padding: 16px 35px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn:hover::before {
+            width: 400px;
+            height: 400px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, #ff6b7a 100%);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--secondary) 0%, #66b3ff 100%);
+            color: white;
+        }
+        
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent) 0%, #ffd97a 100%);
+            color: var(--dark);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #51cf66 0%, #69db7c 100%);
+            color: white;
+        }
+        
+        /* Status Bar */
+        .status-bar {
+            background: linear-gradient(135deg, rgba(83,224,255,0.1) 0%, rgba(255,70,85,0.1) 100%);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(83,224,255,0.3);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1em;
+            font-weight: 700;
+            color: var(--secondary);
+            letter-spacing: 2px;
+        }
+        
+        /* Server List */
+        .server-list {
+            background: linear-gradient(135deg, rgba(15,25,35,0.8) 0%, rgba(10,20,30,0.8) 100%);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(255,70,85,0.3);
+            border-radius: 20px;
+            padding: 30px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .server-list::-webkit-scrollbar {
+            width: 12px;
+        }
+        
+        .server-list::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+        }
+        
+        .server-list::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--primary), var(--secondary));
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(255,70,85,0.5);
+        }
+        
+        .server-item {
+            background: linear-gradient(135deg, rgba(20,40,70,0.5) 0%, rgba(15,30,55,0.5) 100%);
+            border: 2px solid rgba(255,70,85,0.2);
+            border-radius: 12px;
+            padding: 20px 25px;
+            margin-bottom: 15px;
+            display: grid;
+            grid-template-columns: 100px 1fr 140px 120px 100px;
+            gap: 20px;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .server-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 5px;
+            height: 100%;
+            background: linear-gradient(180deg, var(--primary), var(--secondary));
+            transform: scaleY(0);
+            transition: transform 0.3s ease;
+        }
+        
+        .server-item:hover::before {
+            transform: scaleY(1);
+        }
+        
+        .server-item:hover {
+            background: linear-gradient(135deg, rgba(30,50,80,0.8) 0%, rgba(20,40,70,0.8) 100%);
+            border-color: var(--primary);
+            transform: translateX(10px) scale(1.02);
+            box-shadow: 0 10px 30px rgba(255,70,85,0.3);
+        }
+        
+        .status-badge {
+            font-family: 'Orbitron', sans-serif;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-weight: 700;
+            text-align: center;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .badge-available {
+            background: linear-gradient(135deg, rgba(81,207,102,0.3), rgba(81,207,102,0.15));
+            color: #51cf66;
+            border: 2px solid rgba(81,207,102,0.6);
+            animation: badgePulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes badgePulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(81,207,102,0.3); }
+            50% { box-shadow: 0 0 20px rgba(81,207,102,0.6); }
+        }
+        
+        .badge-full {
+            background: linear-gradient(135deg, rgba(255,107,107,0.3), rgba(255,107,107,0.15));
+            color: #ff6b6b;
+            border: 2px solid rgba(255,107,107,0.6);
+        }
+        
+        .server-id {
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.9em;
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .server-players {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--secondary);
+            font-weight: 700;
+            font-size: 1.05em;
+        }
+        
+        .server-country {
+            font-family: 'Rajdhani', sans-serif;
+            color: var(--accent);
+            font-weight: 600;
+            text-align: right;
+            font-size: 1em;
+        }
+        
+        .server-ping {
+            font-family: 'Orbitron', sans-serif;
+            color: #51cf66;
+            font-weight: 700;
+            text-align: center;
+            font-size: 0.95em;
+        }
+        
+        /* Debug Console */
+        .debug {
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,70,85,0.2);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 30px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            color: #51cf66;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .warning {
+            background: linear-gradient(135deg, rgba(255,206,99,0.2), rgba(255,169,77,0.2));
+            border: 2px solid rgba(255,206,99,0.5);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            color: var(--accent);
+            text-align: center;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        
+        .refresh-interval-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(83,224,255,0.05) 0%, rgba(255,70,85,0.05) 100%);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(83,224,255,0.2);
+            border-radius: 15px;
+        }
+        
+        .refresh-interval-container label {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--secondary);
+            font-weight: 700;
+            letter-spacing: 2px;
+            font-size: 1em;
+        }
+        
+        .refresh-interval-container input {
+            width: 100px;
+            padding: 12px 15px;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(255,70,85,0.3);
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1em;
+        }
+        
+        .refresh-interval-container span {
+            font-family: 'Rajdhani', sans-serif;
+            color: var(--secondary);
+            font-weight: 600;
+            font-size: 1em;
+        }
+        
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .main-title { font-size: 4em; }
+            .server-item {
+                grid-template-columns: 90px 1fr 120px 100px 90px;
+                gap: 15px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .main-title { font-size: 2.5em; letter-spacing: 6px; }
+            .subtitle { font-size: 1em; letter-spacing: 4px; }
+            .server-item {
+                grid-template-columns: 1fr;
+                gap: 10px;
+                text-align: center;
+            }
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="background">
+        <div class="grid-bg"></div>
+        <div class="hex-container">
+            <div class="hexagon"></div>
+            <div class="hexagon"></div>
+            <div class="hexagon"></div>
+            <div class="hexagon"></div>
+            <div class="hexagon"></div>
+        </div>
+        <div class="scanlines"></div>
+    </div>
+    
+    <button class="theme-toggle" onclick="toggleTheme()">☀️ LIGHT MODE</button>
+    
+    <div class="app-container">
+        <header class="header">
+            <div class="corner-tl"></div>
+            <div class="corner-tr"></div>
+            <div class="corner-bl"></div>
+            <div class="corner-br"></div>
+            
+            <div class="logo-wrapper">
+                <div class="logo-glow"></div>
+                <h1 class="main-title">VALOBLOX</h1>
+            </div>
+            <div class="subtitle">⚡ SERVER COMMAND CENTER ⚡</div>
+        </header>
+        
+        <div class="warning" id="corsWarning" style="display: none;">
+            ⚠️ CONNECTION ANOMALY DETECTED - TESTING ALTERNATIVE PROTOCOLS...
+        </div>
+        
+        <div class="warning" style="display: block; background: linear-gradient(135deg, rgba(255,169,77,0.3), rgba(255,107,107,0.3)); border-color: rgba(255,107,107,0.6);">
+            ⚠️ WARNING: Ping shown is to Roblox API servers, NOT actual game servers. Your in-game ping may vary significantly!
+        </div>
+        
+        <div class="stats-panel">
+            <div class="stat-card">
+                <div class="stat-value" id="totalServers">0</div>
+                <div class="stat-label">TOTAL SERVERS</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="availableServers">0</div>
+                <div class="stat-label">AVAILABLE</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalPlayers">0</div>
+                <div class="stat-label">PLAYERS ONLINE</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="avgPing">-</div>
+                <div class="stat-label">API LATENCY</div>
+            </div>
+        </div>
+        
+        <div class="filters">
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label>📡 PING RANGE (INDICATIVE)</label>
+                    <select id="pingFilter" onchange="applyFilters()">
+                        <option value="all">All Pings</option>
+                        <option value="excellent">Excellent (0-50ms)</option>
+                        <option value="good">Good (50-100ms)</option>
+                        <option value="medium">Medium (100-150ms)</option>
+                        <option value="high">High (150-250ms)</option>
+                        <option value="veryhigh">Very High (250ms+)</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label>👥 OCCUPANCY</label>
+                    <select id="occupancyFilter" onchange="applyFilters()">
+                        <option value="all">All Servers</option>
+                        <option value="available">Available Only</option>
+                        <option value="low">Low (0-30%)</option>
+                        <option value="medium">Medium (30-70%)</option>
+                        <option value="high">High (70-99%)</option>
+                        <option value="full">Full Servers</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label>📊 SORT BY</label>
+                    <select id="sortBy" onchange="applyFilters()">
+                        <option value="ping-asc">Ping (Best First)</option>
+                        <option value="players-desc">Players (High → Low)</option>
+                        <option value="players-asc">Players (Low → High)</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label>🔍 SEARCH</label>
+                    <input type="text" id="searchId" placeholder="Server ID..." oninput="applyFilters()">
+                </div>
+            </div>
+        </div>
+        
+        <div class="refresh-interval-container">
+            <label>⏱️ AUTO-REFRESH:</label>
+            <input type="number" id="refreshInterval" value="30" min="5" max="300" step="5">
+            <span>SECONDS</span>
+        </div>
+        
+        <div class="controls">
+            <button class="btn btn-primary" onclick="refreshServers()">🔄 REFRESH</button>
+            <button class="btn btn-secondary" onclick="toggleAutoRefresh()">▶ AUTO-REFRESH</button>
+            <button class="btn btn-accent" onclick="testAllMethods()">🧪 TEST METHODS</button>
+            <button class="btn btn-success" onclick="exportServers('json')">💾 EXPORT JSON</button>
+            <button class="btn btn-success" onclick="exportServers('csv')">📊 EXPORT CSV</button>
+        </div>
+        
+        <div class="status-bar" id="status">⚡ SYSTEM READY - INITIATE REFRESH TO BEGIN ⚡</div>
+        
+        <div class="server-list" id="serverList">
+            <div style="text-align: center; color: var(--secondary); padding: 50px; font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 1.2em; letter-spacing: 2px;">
+                CLICK REFRESH TO LOAD SERVERS
+            </div>
+        </div>
+        
+        <div class="debug" id="debug"></div>
+    </div>
+
+    <script>
+        const placeId = '11746368176';
+        let autoRefresh = false;
+        let autoRefreshInterval = null;
+        let allServers = [];
+        let cachedData = null;
+        let cacheTimestamp = 0;
+        const CACHE_DURATION = 10000;
+        
+        const corsProxies = [
+            'https://api.allorigins.win/raw?url=',
+            'https://corsproxy.io/?',
+            'https://api.codetabs.com/v1/proxy?quest='
+        ];
+        
+        function log(msg) {
+            const debug = document.getElementById('debug');
+            const time = new Date().toLocaleTimeString();
+            debug.innerHTML = `[${time}] ${msg}<br>` + debug.innerHTML;
+        }
+        
+        function toggleTheme() {
+            const body = document.body;
+            const btn = document.querySelector('.theme-toggle');
+            
+            if (body.classList.contains('light-mode')) {
+                body.classList.remove('light-mode');
+                btn.textContent = '☀️ LIGHT MODE';
+                localStorage.setItem('theme', 'dark');
+                log('🌙 DARK MODE ACTIVATED');
+            } else {
+                body.classList.add('light-mode');
+                btn.textContent = '🌙 DARK MODE';
+                localStorage.setItem('theme', 'light');
+                log('☀️ LIGHT MODE ACTIVATED');
+            }
+        }
+        
+        window.addEventListener('load', () => {
+            const savedTheme = localStorage.getItem('theme');
+            const btn = document.querySelector('.theme-toggle');
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-mode');
+                btn.textContent = '🌙 DARK MODE';
+            }
+        });
+        
+        async function testAllMethods() {
+            log('🧪 INITIATING CONNECTION DIAGNOSTICS...');
+            const apiUrl = 'https://games.roblox.com/v1/games/11746368176/servers/Public?sortOrder=Desc&limit=100';
+            document.getElementById('corsWarning').style.display = 'none';
+            
+            log('📡 METHOD 1: Direct API connection...');
+            try {
+                const response = await fetch(apiUrl);
+                if (response.ok) {
+                    log('✅ METHOD 1 SUCCESS: Direct access operational!');
+                    return;
+                }
+            } catch (e) {
+                log(`❌ METHOD 1 FAILED: ${e.message}`);
+            }
+            
+            for (let i = 0; i < corsProxies.length; i++) {
+                log(`📡 METHOD ${i + 2}: Testing proxy protocol ${i + 1}...`);
+                try {
+                    const proxyUrl = corsProxies[i] + encodeURIComponent(apiUrl);
+                    const response = await fetch(proxyUrl, { timeout: 10000 });
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.data || data.length) {
+                            log(`✅ METHOD ${i + 2} SUCCESS: Proxy ${i + 1} operational!`);
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    log(`❌ METHOD ${i + 2} FAILED: ${e.message}`);
+                }
+            }
+            
+            log('❌ ALL METHODS FAILED - Roblox API blocking detected');
+            document.getElementById('corsWarning').style.display = 'block';
+        }
+        
+        async function fetchWithRetry(url, maxRetries = 2) {
+            const now = Date.now();
+            if (cachedData && (now - cacheTimestamp) < CACHE_DURATION) {
+                log('💾 USING CACHED DATA');
+                return cachedData;
+            }
+            
+            const methods = [
+                () => fetch(url),
+                ...corsProxies.map(proxy => () => fetch(proxy + encodeURIComponent(url)))
+            ];
+            
+            for (let methodIndex = 0; methodIndex < methods.length; methodIndex++) {
+                for (let retry = 0; retry < maxRetries; retry++) {
+                    try {
+                        log(`📡 METHOD ${methodIndex + 1}, ATTEMPT ${retry + 1}/${maxRetries}...`);
+                        
+                        const controller = new AbortController();
+                        const timeout = methodIndex === 0 ? 3000 : 10000;
+                        const timeoutId = setTimeout(() => controller.abort(), timeout);
+                        
+                        const response = await methods[methodIndex]({
+                            signal: controller.signal,
+                            cache: 'no-cache'
+                        });
+                        
+                        clearTimeout(timeoutId);
+                        
+                        if (!response.ok) {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                        
+                        const data = await response.json();
+                        
+                        if (data.data && Array.isArray(data.data)) {
+                            log(`✅ SUCCESS WITH METHOD ${methodIndex + 1}!`);
+                            cachedData = data;
+                            cacheTimestamp = now;
+                            return data;
+                        }
+                        
+                    } catch (e) {
+                        log(`❌ ERROR: ${e.message}`);
+                        if (retry < maxRetries - 1 && methodIndex > 0) {
+                            await new Promise(r => setTimeout(r, 500));
+                        }
+                    }
+                }
+            }
+            
+            throw new Error('All connection methods failed');
+        }
+        
+        async function measureServerPing(serverId) {
+            const measurements = [];
+            const retries = 2;
+            
+            const testEndpoints = [
+                'https://games.roblox.com/v1/games/11746368176/servers/Public?limit=1',
+                'https://presence.roblox.com/v1/presence/users',
+                'https://api.roblox.com/users/1'
+            ];
+            
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const endpoint = testEndpoints[i % testEndpoints.length];
+                    const startTime = performance.now();
+                    
+                    const response = await fetch(endpoint, {
+                        method: 'GET',
+                        cache: 'no-cache',
+                        signal: AbortSignal.timeout(3000)
+                    });
+                    
+                    const endTime = performance.now();
+                    const ping = Math.round(endTime - startTime);
+                    
+                    if (response.ok) {
+                        measurements.push(ping);
+                    }
+                } catch (e) {
+                    continue;
+                }
+            }
+            
+            if (measurements.length === 0) return null;
+            
+            measurements.sort((a, b) => a - b);
+            return measurements[Math.floor(measurements.length / 2)];
+        }
+        
+        async function measureRealPings() {
+            const batchSize = 3;
+            const totalServers = allServers.length;
+            let measured = 0;
+            
+            log(`🔬 Measuring ping to Roblox API (NOT game servers!)...`);
+            log(`⚠️ This ping is INDICATIVE ONLY - actual in-game ping will differ`);
+            
+            for (let i = 0; i < totalServers; i += batchSize) {
+                const batch = allServers.slice(i, i + batchSize);
+                
+                const promises = batch.map(async (server) => {
+                    const realPing = await measureServerPing(server.id);
+                    
+                    if (realPing !== null) {
+                        server.realPing = realPing;
+                        server.ping = realPing;
+                        server.pingMeasured = true;
+                        measured++;
+                    }
+                });
+                
+                await Promise.all(promises);
+                
+                if (i % 9 === 0 || i + batchSize >= totalServers) {
+                    log(`📡 Progress: ${measured}/${totalServers} real pings measured`);
+                    updateStats();
+                    applyFilters();
+                }
+                
+                if (i + batchSize < totalServers) {
+                    await new Promise(resolve => setTimeout(resolve, 300));
+                }
+            }
+            
+            const successRate = Math.round((measured / totalServers) * 100);
+            log(`✅ COMPLETE: ${measured}/${totalServers} servers (${successRate}%) have real ping data`);
+        }
+        
+        async function refreshServers() {
+            const status = document.getElementById('status');
+            const serverList = document.getElementById('serverList');
+            
+            log('🔄 INITIATING SERVER REFRESH PROTOCOL...');
+            status.textContent = '⏳ SCANNING NETWORK...';
+            serverList.innerHTML = '<div style="text-align: center; padding: 50px;" class="loading"><div style="color: var(--secondary); font-family: Orbitron, sans-serif; font-weight: 700; font-size: 1.2em; letter-spacing: 2px;">LOADING...</div></div>';
+            
+            try {
+                const apiUrl = 'https://games.roblox.com/v1/games/11746368176/servers/Public?sortOrder=Desc&limit=100';
+                const data = await fetchWithRetry(apiUrl);
+                
+                log(`📦 DATA RECEIVED: ${data.data.length} servers found`);
+                log(`⚠️ API ping data available (NOT actual game server ping)`);
+                
+                allServers = (data.data || []).map((server, index) => {
+                    const apiPing = server.ping || 100;
+                    
+                    return {
+                        ...server,
+                        apiPing: apiPing,
+                        realPing: null,
+                        ping: apiPing,
+                        occupancy: (server.playing / server.maxPlayers) * 100,
+                        pingMeasured: false
+                    };
+                });
+                
+                log(`📊 DISCOVERED ${allServers.length} ACTIVE SERVERS`);
+                updateStats();
+                applyFilters();
+                
+                log(`🔬 Starting real ping measurements...`);
+                measureRealPings();
+                
+            } catch (error) {
+                log(`❌ CRITICAL ERROR: ${error.message}`);
+                serverList.innerHTML = '<div style="text-align: center; color: #ff6b6b; padding: 50px; font-family: Orbitron, sans-serif; font-weight: 700; font-size: 1.1em; letter-spacing: 2px;">❌ CONNECTION FAILED<br><small style="font-size: 0.8em;">CLICK TEST METHODS FOR DIAGNOSIS</small></div>';
+                status.textContent = '❌ ALL CONNECTION PROTOCOLS FAILED';
+                document.getElementById('corsWarning').style.display = 'block';
+            }
+        }
+        
+        function updateStats() {
+            const available = allServers.filter(s => s.playing < s.maxPlayers).length;
+            const totalPlayers = allServers.reduce((sum, s) => sum + s.playing, 0);
+            const avgPing = Math.round(allServers.reduce((sum, s) => sum + s.ping, 0) / allServers.length);
+            
+            document.getElementById('totalServers').textContent = allServers.length;
+            document.getElementById('availableServers').textContent = available;
+            document.getElementById('totalPlayers').textContent = totalPlayers;
+            document.getElementById('avgPing').textContent = avgPing + 'ms';
+        }
+        
+        function applyFilters() {
+            const pingFilter = document.getElementById('pingFilter').value;
+            const occupancyFilter = document.getElementById('occupancyFilter').value;
+            const sortBy = document.getElementById('sortBy').value;
+            const searchId = document.getElementById('searchId').value.toLowerCase();
+            
+            let filtered = [...allServers];
+            
+            if (pingFilter === 'excellent') {
+                filtered = filtered.filter(s => s.ping < 50);
+            } else if (pingFilter === 'good') {
+                filtered = filtered.filter(s => s.ping >= 50 && s.ping < 100);
+            } else if (pingFilter === 'medium') {
+                filtered = filtered.filter(s => s.ping >= 100 && s.ping < 150);
+            } else if (pingFilter === 'high') {
+                filtered = filtered.filter(s => s.ping >= 150 && s.ping < 250);
+            } else if (pingFilter === 'veryhigh') {
+                filtered = filtered.filter(s => s.ping >= 250);
+            }
+            
+            if (occupancyFilter === 'available') {
+                filtered = filtered.filter(s => s.playing < s.maxPlayers);
+            } else if (occupancyFilter === 'low') {
+                filtered = filtered.filter(s => s.occupancy < 30);
+            } else if (occupancyFilter === 'medium') {
+                filtered = filtered.filter(s => s.occupancy >= 30 && s.occupancy <= 70);
+            } else if (occupancyFilter === 'high') {
+                filtered = filtered.filter(s => s.occupancy > 70 && s.occupancy < 100);
+            } else if (occupancyFilter === 'full') {
+                filtered = filtered.filter(s => s.playing >= s.maxPlayers);
+            }
+            
+            if (searchId) {
+                filtered = filtered.filter(s => s.id.toLowerCase().includes(searchId));
+            }
+            
+            if (sortBy === 'players-desc') {
+                filtered.sort((a, b) => b.playing - a.playing);
+            } else if (sortBy === 'players-asc') {
+                filtered.sort((a, b) => a.playing - b.playing);
+            } else if (sortBy === 'ping-asc') {
+                filtered.sort((a, b) => a.ping - b.ping);
+            }
+            
+            displayServers(filtered);
+            
+            const time = new Date().toLocaleTimeString();
+            const status = document.getElementById('status');
+            status.textContent = `✅ ${filtered.length}/${allServers.length} SERVERS ACTIVE • ${time}`;
+            log(`🔍 FILTERS APPLIED: ${filtered.length} servers displayed`);
+        }
+        
+        function displayServers(servers) {
+            const serverList = document.getElementById('serverList');
+            
+            if (servers.length === 0) {
+                serverList.innerHTML = '<div style="text-align: center; color: #ff6b6b; padding: 50px; font-family: Orbitron, sans-serif; font-weight: 700; font-size: 1.1em; letter-spacing: 2px;">NO SERVERS MATCH YOUR CRITERIA</div>';
+                return;
+            }
+            
+            serverList.innerHTML = servers.map(server => {
+                const isFull = server.playing >= server.maxPlayers;
+                const statusClass = isFull ? 'badge-full' : 'badge-available';
+                const statusText = isFull ? '🔴 FULL' : '🟢 JOIN';
+                
+                let pingColor = '#51cf66';
+                if (server.ping > 100) pingColor = '#ffa94d';
+                if (server.ping > 200) pingColor = '#ff6b6b';
+                
+                let pingDisplay = `📡 ${server.ping}ms`;
+                if (server.pingMeasured) {
+                    pingDisplay = `✅ ${server.ping}ms`;
+                } else {
+                    pingDisplay = `📊 ${server.ping}ms`;
+                }
+                
+                return `<div class="server-item" onclick='joinServer("${server.id}", ${isFull})'>
+                    <div class="status-badge ${statusClass}">${statusText}</div>
+                    <div class="server-id">${server.id}</div>
+                    <div class="server-players">👥 ${server.playing}/${server.maxPlayers}</div>
+                    <div class="server-country">🌐 SERVER</div>
+                    <div class="server-ping" style="color: ${pingColor};">${pingDisplay}</div>
+                </div>`;
+            }).join('');
+        }
+        
+        function joinServer(serverId, isFull) {
+            if (isFull) { 
+                alert('⚠️ SERVER AT MAXIMUM CAPACITY - SELECT ANOTHER TARGET');
+                log(`⚠️ ATTEMPTED ACCESS TO FULL SERVER: ${serverId}`);
+                return;
+            }
+            log(`🚀 INITIATING CONNECTION TO: ${serverId}`);
+            window.location.href = `roblox://placeId=${placeId}&gameInstanceId=${serverId}`;
+            alert(`🎮 LAUNCHING ROBLOX...\n\nTARGET SERVER: ${serverId.substring(0, 30)}...`);
+        }
+        
+        function toggleAutoRefresh() {
+            autoRefresh = !autoRefresh;
+            const btn = document.querySelector('.btn-secondary');
+            const interval = parseInt(document.getElementById('refreshInterval').value) * 1000;
+            
+            if (autoRefresh) {
+                btn.textContent = '⏸ STOP AUTO';
+                log(`🔄 AUTO-REFRESH PROTOCOL ACTIVATED (${interval/1000}s)`);
+                refreshServers();
+                autoRefreshInterval = setInterval(refreshServers, interval);
+            } else {
+                btn.textContent = '▶ AUTO-REFRESH';
+                log('⏸ AUTO-REFRESH PROTOCOL DEACTIVATED');
+                clearInterval(autoRefreshInterval);
+            }
+        }
+        
+        function exportServers(format) {
+            if (allServers.length === 0) {
+                alert('⚠️ NO DATA AVAILABLE FOR EXPORT - REFRESH FIRST');
+                return;
+            }
+            
+            if (format === 'json') {
+                const dataStr = JSON.stringify(allServers, null, 2);
+                const dataBlob = new Blob([dataStr], {type: 'application/json'});
+                const url = URL.createObjectURL(dataBlob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `valoblox-servers-${Date.now()}.json`;
+                link.click();
+                log('💾 SERVER DATA EXPORTED TO JSON FORMAT');
+            } else if (format === 'csv') {
+                const headers = ['ID', 'Players', 'Max Players', 'Ping', 'Real Ping', 'Status'];
+                const rows = allServers.map(s => [
+                    s.id,
+                    s.playing,
+                    s.maxPlayers,
+                    s.apiPing || s.ping,
+                    s.realPing || 'N/A',
+                    s.playing >= s.maxPlayers ? 'FULL' : 'AVAILABLE'
+                ]);
+                
+                const csv = [
+                    headers.join(','),
+                    ...rows.map(row => row.join(','))
+                ].join('\n');
+                
+                const dataBlob = new Blob([csv], {type: 'text/csv'});
+                const url = URL.createObjectURL(dataBlob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `valoblox-servers-${Date.now()}.csv`;
+                link.click();
+                log('📊 SERVER DATA EXPORTED TO CSV FORMAT');
+            }
+        }
+        
+        log('✅ VALOBLOX COMMAND CENTER INITIALIZED');
+        log('🎨 TACTICAL INTERFACE ONLINE');
+        log('⚡ ALL SYSTEMS OPERATIONAL');
+    </script>
+</body>
+</html>
